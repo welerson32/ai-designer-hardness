@@ -21,6 +21,12 @@ O Creative Cloud só aceita pacote gerado pelo **UXP Developer Tool** (zip comum
   4. Testar o duplo clique numa máquina limpa e fazer commit.
 - **Sem pacote do mantenedor:** o `ps-setup` guia cada usuário a gerar o próprio pacote (instalar o UXP Developer Tool, Add Plugin, Package) em `vendor/plugin/` (ignorado pelo git).
 
+## Publicar novidade para as designers
+
+- Todo servidor novo do `.mcp.json` também entra em `enabledMcpjsonServers` (`.claude/settings.json`) e na allow list (`mcp__<nome>`), para chegar já aprovado.
+- O hook de início (`atualizar.mjs`) puxa a `main` e, se a atualização tocou `.mcp.json`, `.claude/`, `scripts/visao/` ou `scripts/setup/mcp-check*`, manda o Claude pedir que a designer reinicie o Claude Code antes de seguir (`precisaReiniciar`; self-test `scripts/setup/atualizar.selftest.mjs`). Ajuste a regex se surgir outro arquivo que só carrega na abertura.
+- O `doctor` valida cada servidor do `.mcp.json` (item `mcp-<nome>`); um servidor novo que falhar aparece como problema no início da sessão.
+
 ## Validações pendentes no Photoshop
 
 - `install.mjs plugin`: sintaxe `/install` do UnifiedPluginInstallerAgent com o `.ccx` do UXP Developer Tool.

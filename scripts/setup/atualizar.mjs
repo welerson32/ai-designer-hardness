@@ -16,6 +16,10 @@ function git(args, timeout = 20000) {
   return { ok: r.status === 0, out: (r.stdout ?? '').trim(), err: (r.stderr ?? r.error?.message ?? '').trim() };
 }
 
+// Arquivos que o Claude Code só carrega na abertura da conversa (MCP, permissões, hooks, agentes, skills, estilo).
+const CARREGA_NA_ABERTURA = /^(\.mcp\.json|\.claude\/|scripts\/visao\/|scripts\/setup\/mcp-check)/;
+export const precisaReiniciar = (arquivos) => arquivos.some((f) => CARREGA_NA_ABERTURA.test(f.split('\\').join('/')));
+
 export function atualizar() {
   if (!git(['rev-parse', '--is-inside-work-tree']).ok) return { status: 'sem-git' };
   const branch = git(['rev-parse', '--abbrev-ref', 'HEAD']).out;
@@ -26,15 +30,23 @@ export function atualizar() {
   if (!atras) return { status: 'em-dia', branch };
   const sujo = git(['status', '--porcelain', '--untracked-files=no']).out;
   if (sujo) return { status: 'alteracoes-locais', branch, atras, detalhe: sujo.split('\n').slice(0, 5).join('; ') };
+  const antes = git(['rev-parse', 'HEAD']).out;
   const pull = git(['pull', '--ff-only', '--quiet'], 60000);
   if (!pull.ok) return { status: 'falhou', branch, atras, detalhe: pull.err.split('\n')[0] };
   const log = git(['log', '--oneline', `-${Math.min(atras, 10)}`]).out;
-  return { status: 'atualizado', branch, atras, log };
+  const arquivos = git(['diff', '--name-only', antes, 'HEAD']).out.split('\n').filter(Boolean);
+  return { status: 'atualizado', branch, atras, log, reiniciar: precisaReiniciar(arquivos) };
 }
 
 function mensagem(r) {
   switch (r.status) {
     case 'atualizado':
+      if (r.reiniciar) {
+        return `# Atualização do harness (hook atualizar)
+Harness atualizado agora: ${r.atras} mudança(s) em ${r.branch}.
+${r.log}
+**REINICIAR ANTES DE SEGUIR (obrigatório):** a atualização trouxe mudanças que o Claude Code só carrega ao abrir (conexões, permissões, agentes, regras). Esta conversa ainda roda com a versão antiga e pode falhar sem avisar. Sua PRIMEIRA fala, antes de qualquer outra coisa e sem trabalhar na arte, em até 2 linhas de designer, sem termos técnicos: "Acabei de receber novidades. Feche e abra o Claude Code antes de continuarmos, para elas valerem." Se a pessoa insistir em seguir sem reiniciar, avise o risco uma vez e só então continue. Se o Claude Code pedir aprovação de uma novidade ao abrir, ela deve aprovar. Os dados do designer (workspace/) não são tocados pela atualização.`;
+      }
       return `# Atualização do harness (hook atualizar)\nHarness atualizado agora: ${r.atras} mudança(s) em ${r.branch}.\n${r.log}\nAs instruções do projeto podem ter mudado depois que esta sessão carregou: releia CLAUDE.md antes de trabalhar. Mudança de settings (modelo, permissões, hooks) só vale na próxima conversa — se o log citar settings, sugira ao usuário abrir conversa nova. Os dados do designer (workspace/) não são tocados pela atualização.`;
     case 'alteracoes-locais':
       return `# Atualização do harness (hook atualizar)\nHá ${r.atras} atualização(ões) do harness, mas NÃO apliquei: existem arquivos do harness alterados nesta máquina (${r.detalhe}). Não mexa neles; avise o usuário numa linha que há atualização pendente e que o responsável pelo harness precisa olhar este computador.`;

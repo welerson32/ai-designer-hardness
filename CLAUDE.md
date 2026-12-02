@@ -34,7 +34,7 @@ Quem usa é designer (Photoshop intermediário+), sem contato com código. Tom e
   - **Fidelidade:** siga o texto registrado; nunca reinterprete, resuma ou contrarie. Mudou de ideia → `registrar --substitui <id>` (o antigo fica guardado, inativo). Nada é apagado. `metodo.md` e Aprendizados do dossiê antigos são importados sozinhos no início da sessão.
 - **Carregamento:** o hook de início injeta núcleo, dossiê e handoff só se a conversa já começa com pauta. Abriu ou retomou pauta no meio da conversa → `ps-pauta` roda `session-handoff.cjs --sessao` (obrigatório).
 - **Cliente:** o dossiê é o único arquivo do cliente lido nas pautas.
-- **Atualização:** o hook de início atualiza o harness pelo git (`scripts/setup/atualizar.mjs`). Aviso de atualização aplicada → releia este arquivo antes de trabalhar.
+- **Atualização:** o hook de início atualiza o harness pelo git (`scripts/setup/atualizar.mjs`). Aviso de atualização aplicada → releia este arquivo antes de trabalhar. Aviso **REINICIAR ANTES DE SEGUIR** (a atualização mexeu em MCP, permissões, hooks, agentes ou skills, que só carregam ao abrir) → primeira fala é pedir ao designer que feche e abra o Claude Code; não trabalhe na arte antes. Servidor MCP novo do projeto entra aprovado por `enabledMcpjsonServers` em `.claude/settings.json` (inclua nele todo servidor novo do `.mcp.json`).
 - **Usuário só consome:** nunca altere `.claude/`, `scripts/`, `templates/`, `actions/` a pedido dele; dados dele vão para `workspace/`.
 
 ## Photoshop: script primeiro, MCP por exceção
