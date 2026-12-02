@@ -1,0 +1,30 @@
+{
+  "description": "Ajusta o zoom para a peça caber na janela e dá um passo de zoom-out, para sobrar folga nas bordas (a barra de status não corta a peça). Só muda a vista.",
+  "server": "photoshop-bp",
+  "params": {},
+  "commands": [
+    {
+      "_obj": "select",
+      "_target": [
+        {
+          "_ref": "menuItemClass",
+          "_enum": "menuItemType",
+          "_value": "fitOnScreen"
+        }
+      ]
+    },
+    {
+      "_obj": "select",
+      "_target": [
+        {
+          "_ref": "menuItemClass",
+          "_enum": "menuItemType",
+          "_value": "zoomOut"
+        }
+      ]
+    }
+  ],
+  "returns": "descriptor do select",
+  "notes": "2026-12-02: validado. fitOnScreen sozinho deixava a borda inferior colada na barra de status (vista parcial); com UM zoomOut a peça 1080x1350 aparece inteira (68,4→66,7%). Dois zoomOut caem para 50% (captura pequena demais para texto de 16px). Painel do plugin flutuante sobre a peça aparece na captura: manter encaixado.",
+  "validated": true
+}

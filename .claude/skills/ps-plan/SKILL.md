@@ -32,6 +32,8 @@ Quem decide, planeja e aplica é você (thread principal). Script faz conta e tr
 5. Sucesso → grave `expect` (ou o `real` devolvido) no cache; camadas de escrita imprevisível → `bounds: null`.
 6. Tool sem mapeamento em `scripts/acoes-ps.json` ou de imagem/crédito (`generate_image`, `generative_fill`, `harmonize_layer`, `get_document_image`) → fora do lote, pela tool do MCP, com aprovação.
 
+7. **Checkpoints de visão** (`.claude/policies/visao.md`): fechou layout + tipografia da peça → checkpoint **meio**; peça pronta → checkpoint **fim** antes de `aprovada`/exportar. Ambos via `ps-art-director`, nunca captura na thread principal.
+
 ## Regras
 
 - Confirmação por lote só se houver escolha estética em aberto. Lote técnico segue direto.

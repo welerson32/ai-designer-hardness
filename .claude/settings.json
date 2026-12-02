@@ -3,11 +3,12 @@
   "model": "sonnet",
   "availableModels": ["sonnet", "haiku"],
   "outputStyle": "Designer",
-  "enabledMcpjsonServers": ["photoshop", "photoshop-bp"],
+  "enabledMcpjsonServers": ["photoshop", "photoshop-bp", "visao"],
   "permissions": {
     "allow": [
       "mcp__photoshop",
       "mcp__photoshop-bp",
+      "mcp__visao",
       "Bash(node scripts/geo.mjs:*)",
       "Bash(node scripts/recipe.mjs:*)",
       "Bash(node scripts/preview.mjs:*)",

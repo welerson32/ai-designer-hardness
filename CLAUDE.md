@@ -8,7 +8,7 @@ Quem usa é designer (Photoshop intermediário+), sem contato com código. Tom e
 
 - **Você (thread principal, Sonnet) faz a arte:** conversa, decide, planeja e aplica cada etapa (skill `ps-plan`). Scripts fazem conta (`geo.mjs`) e falam com o Photoshop (`aplicar.mjs`: lote inteiro numa chamada, resposta enxuta).
 - **Leitura do documento também é sua, por script:** `aplicar.mjs --camadas nome=… tipo=… prancheta=…` (só as camadas que casam), `--tool get_document_info '{}'`, `--receita active-layers`. Sem agente de reconhecimento.
-- **`ps-art-director` (Sonnet):** preview + avaliação estética, **só quando o usuário pedir**. A imagem fica no contexto dele; você recebe texto.
+- **`ps-art-director` (Sonnet) = a visão do harness:** olha a tela do Photoshop (MCP `visao`, só a janela do PS, JPEG ≤1280px) em **dois checkpoints por peça — meio** (layout + tipografia aplicados) **e fim** (antes de `aprovada`/exportar) — e também preview/avaliação estética quando o usuário pedir. A imagem fica só no contexto dele e some com ele; você recebe texto. **Nunca chame `mcp__visao__*` na thread principal** (a imagem ficaria no histórico em toda mensagem).
 - Modelo travado em Sonnet (`.claude/settings.json`). Não troque.
 
 ## Fluxo de uma pauta
@@ -17,7 +17,7 @@ Quem usa é designer (Photoshop intermediário+), sem contato com código. Tom e
 2. **Pauta:** sessão sem pauta → skill `ps-pauta` (uma pauta = uma sessão). Cliente precisa estar `pronto` (skill `ps-cliente`, em sessão própria).
 3. **Peças** (`.claude/policies/pecas.md`): uma por vez, post → aprovado → story dele. `node scripts/pecas.mjs status` marca o andamento.
 4. **Etapas** (layout → tipografia → acabamento): uma etapa = um lote (`ps-plan`).
-5. **Validar por números** (`expect`). Dúvida visual → peça ao usuário para conferir no Photoshop. Preview só a pedido (`ps-art-director`).
+5. **Validar por números** (`expect`) a cada lote, e **por visão nos checkpoints** (`.claude/policies/visao.md`): meio e fim de cada peça, via `ps-art-director`. Peça só vira `aprovada`/exportada com veredito `aprovado` do checkpoint fim.
 6. **Fim de macro-etapa** → skill `ps-handoff` + sugestão de compactar.
 7. **Entrega:** PSD da peça + uma imagem por prancheta (`scripts/exportar.mjs`), na pasta de saída.
 
@@ -46,8 +46,8 @@ Quem usa é designer (Photoshop intermediário+), sem contato com código. Tom e
 
 ## Mapa
 
-- `.claude/agents/` — `ps-art-director`. `.claude/skills/` — `ps-setup`, `ps-cliente`, `ps-pauta`, `ps-plan`, `ps-handoff`. `.claude/policies/` — `pecas`, `leitura-estado`, `sessao`. `.claude/hooks/` — `batchplay-guard`, `session-handoff` (self-test: `node .claude/hooks/<nome>.selftest.cjs`).
-- `scripts/` — `aplicar`, `memoria`, `cliente`, `pauta`, `pecas`, `geo`, `exportar`, `recipe`, `preview` (`.mjs`; self-tests `<nome>.selftest.mjs`), `acoes-ps.json` (tool → ação do plugin), `recipes/`, `setup/` (`doctor`, `install`, `atualizar`), `dev/`.
+- `.claude/agents/` — `ps-art-director`. `.claude/skills/` — `ps-setup`, `ps-cliente`, `ps-pauta`, `ps-plan`, `ps-handoff`. `.claude/policies/` — `pecas`, `leitura-estado`, `sessao`, `visao`. `.claude/hooks/` — `batchplay-guard`, `session-handoff` (self-test: `node .claude/hooks/<nome>.selftest.cjs`).
+- `scripts/` — `aplicar`, `memoria`, `cliente`, `pauta`, `pecas`, `geo`, `exportar`, `recipe`, `preview` (`.mjs`; self-tests `<nome>.selftest.mjs`), `visao/` (MCP próprio de captura da janela do PS: `servidor.mjs` + `capturar.ps1`), `acoes-ps.json` (tool → ação do plugin), `recipes/`, `setup/` (`doctor`, `install`, `atualizar`), `dev/`.
 - `actions/`, `templates/`, `setup/` (versão travada do adb-mcp + pacote do plugin), `vendor/` (ignorado).
 - `workspace/` (ignorado): `perfil.json`, `memoria/` (`aprendizados.jsonl` = fonte da verdade, `vetores.json` = índice recalculável), `metodo.md` (legado), `sessoes.json`, `clientes/<slug>/`, `pautas/<slug>/` (`pauta.json`, `pedido-pecas.json`, `handoff.md`, `estado.json`, `etapas/`).
 - `README.md` (usuário), `docs/setup-adb-mcp.md`, `docs/manutencao.md`.

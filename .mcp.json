@@ -7,6 +7,10 @@
     "photoshop-bp": {
       "command": "uv",
       "args": ["run", "--directory", "vendor/adb-mcp/mcp", "--no-sync", "mcp", "run", "ps-batch-play.py"]
+    },
+    "visao": {
+      "command": "node",
+      "args": ["scripts/visao/servidor.mjs"]
     }
   }
 }
