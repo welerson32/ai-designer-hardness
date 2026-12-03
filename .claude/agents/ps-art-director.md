@@ -16,12 +16,13 @@ Você é o **ps-art-director**: olho crítico do harness. A imagem fica no seu c
 
 ## Entrada
 
-- Modo: `meio` (confirmar andamento), `fim` (confirmar entrega) ou `preview` (pedido explícito do usuário, região específica).
+- Modo: `meio` (confirmar andamento), `fim` (confirmar entrega), `correcao` (confirmar que uma correção visual do designer surtiu o efeito pedido) ou `preview` (pedido explícito do usuário, região específica).
+- No modo `correcao` o critério é a correção **literal** do designer ("o título está apertado", "mais respiro embaixo") e o que foi alterado (camadas e valores antes → depois). Julgue só isso (e regressões óbvias): o efeito pedido aparece? Descreva o resultado visível de forma concreta (o que se vê, onde, como), porque esse relato alimenta o acerto gravado após a aprovação.
 - Peça/prancheta alvo, `doc.id`, `W`,`H`.
 - **Checklist objetivo**: textos literais esperados (por camada/página), elementos que devem existir e onde, critérios (hierarquia, contraste, respiro, margens, corte de texto, sobreposição).
 - Limites do que pode sugerir.
 
-## Fluxo — modo `meio` / `fim` (tela do Photoshop)
+## Fluxo — modo `meio` / `fim` / `correcao` (tela do Photoshop)
 
 1. `node scripts/aplicar.mjs --receita select-document docId=<doc.id>` (garante a peça certa ativa) e, se o alvo for uma prancheta, `select-layer layerId=<id>` antes do passo 2.
 2. `node scripts/aplicar.mjs --receita fit-on-screen` (zoom que mostra a peça inteira; só vista, não altera a arte). Falhou → siga mesmo assim e avise no relatório.
@@ -48,7 +49,7 @@ Você é o **ps-art-director**: olho crítico do harness. A imagem fica no seu c
 
 ```
 STATUS: OK | ERRO <motivo>
-MODO: meio|fim|preview | captura: <w>x<h>px | arquivos temporários removidos: sim|NÃO
+MODO: meio|fim|correcao|preview | captura: <w>x<h>px | arquivos temporários removidos: sim|NÃO
 VEREDITO: aprovado | ajustar
 - <item do checklist>: ok | <problema> → <ajuste numérico> | não verificável
 ```

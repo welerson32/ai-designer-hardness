@@ -34,6 +34,8 @@ Quem decide, planeja e aplica é você (thread principal). Script faz conta e tr
 
 7. **Checkpoints de visão** (`.claude/policies/visao.md`): fechou layout + tipografia da peça → checkpoint **meio**; peça pronta → checkpoint **fim** antes de `aprovada`/exportar. Ambos via `ps-art-director`, nunca captura na thread principal.
 
+8. **Correção do designer** (`.claude/policies/aprendizado.md`): defina o escopo (nunca presuma; pergunte se ambíguo), grave, aplique o ajuste e confira por números; se for visual, checkpoint `correcao` antes de pedir aprovação. Quando ele aprovar, `memoria.mjs acerto` com os valores realmente aplicados.
+
 ## Regras
 
 - Confirmação por lote só se houver escolha estética em aberto. Lote técnico segue direto.

@@ -77,7 +77,7 @@ function summarizeState(state) {
 function summarizePecas(pecas) {
   if (!Array.isArray(pecas) || !pecas.length) return null;
   const n = (t) => pecas.filter((p) => p.tipo === t).length;
-  const lines = [`${n('post')} posts + ${n('story')} stories = ${pecas.length} PSDs`];
+  const lines = [n('story') ? `${n('post')} posts + ${n('story')} stories = ${pecas.length} PSDs` : `${n('post')} posts = ${pecas.length} PSDs (story: só se a designer pedir, depois do post aprovado — não pergunte nem sugira)`];
   for (const p of pecas) {
     const tipo = p.tipo === 'post' ? (p.modelo === 'carrossel' ? `carrossel ${p.paginas} folhas` : 'post único') : `story ${p.cenario === 'capa' ? `só capa + CTA${p.cta ? ` "${p.cta}"` : ' (FALTA CTA)'}` : `feed inteiro (${p.paginas} telas)`}`;
     lines.push(`- ${p.id}: ${tipo} ${p.W}x${p.H} [${p.status}]`);
@@ -135,7 +135,7 @@ function build(root, input = {}) {
     }
     if (temMemoria) parts.push(nucleoMemoria(root, meta.cliente));
     const pecas = summarizePecas(meta.pecas);
-    parts.push('## Peças\n' + (pecas ?? '(plano de peças não feito — coletar posts, tipos, cenário dos stories e textos: skill ps-pauta)'));
+    parts.push('## Peças\n' + (pecas ?? '(plano de peças não feito — coletar posts, tipos e textos (story não se pergunta): skill ps-pauta)'));
     const state = summarizeState(readJson(path.join(dir, 'estado.json')));
     if (state) parts.push('## Estado em cache\n' + state);
     parts.push('Confirme com o usuário qual peça está aberta no Photoshop antes da próxima etapa. Assunto de outra pauta → lembrar de abrir uma sessão nova.');

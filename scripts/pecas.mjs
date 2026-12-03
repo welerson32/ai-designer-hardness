@@ -43,6 +43,20 @@ function montar({ id, tipo, m, n, prefixo, extra }) {
   };
 }
 
+function montarStory({ post, cenario, cta, story }) {
+  const capa = cenario === 'capa';
+  return montar({
+    id: post.id.replace(/^post-/, 'story-'),
+    tipo: 'story',
+    m: story,
+    n: capa ? 1 : post.paginas,
+    prefixo: 'tela',
+    extra: { origem: post.id, cenario, ...(capa ? { cta: cta ?? null } : {}) },
+  });
+}
+
+// Story é decisão da designer, tomada depois do post aprovado: o pedido NÃO precisa de "stories".
+// Só entra no plano se vier explícito (feed|capa); senão use `story` depois.
 export function planejar(pedido, tabela) {
   const posts = pedido?.posts;
   if (!Array.isArray(posts) || posts.length === 0) throw new Error('pedido sem posts');
@@ -53,18 +67,12 @@ export function planejar(pedido, tabela) {
     const tipo = p.tipo === 'carrossel' ? 'carrossel' : 'unico';
     const n = tipo === 'carrossel' ? Number(p.paginas) : 1;
     if (tipo === 'carrossel' && !(Number.isInteger(n) && n >= 2)) throw new Error(`post ${num}: carrossel precisa de paginas >= 2`);
-    if (!CENARIOS.includes(p.stories)) throw new Error(`post ${num}: stories deve ser "feed" ou "capa" (confirmar com o designer)`);
+    const temStory = p.stories !== undefined && p.stories !== null;
+    if (temStory && !CENARIOS.includes(p.stories)) throw new Error(`post ${num}: stories deve ser "feed" ou "capa" — ou omitido (a designer decide depois do post aprovado)`);
     const postId = `post-${num}`;
-    pecas.push(montar({ id: postId, tipo: 'post', m: medida(p.formato, 'instagram-feed-retrato', tabela), n, prefixo: 'folha', extra: { modelo: tipo } }));
-    const capa = p.stories === 'capa';
-    pecas.push(montar({
-      id: `story-${num}`,
-      tipo: 'story',
-      m: story,
-      n: capa ? 1 : n,
-      prefixo: 'tela',
-      extra: { origem: postId, cenario: p.stories, ...(capa ? { cta: p.cta ?? null } : {}) },
-    }));
+    const post = montar({ id: postId, tipo: 'post', m: medida(p.formato, 'instagram-feed-retrato', tabela), n, prefixo: 'folha', extra: { modelo: tipo } });
+    pecas.push(post);
+    if (temStory) pecas.push(montarStory({ post, cenario: p.stories, cta: p.cta, story }));
   });
   return pecas;
 }
@@ -86,6 +94,21 @@ export function plano({ slug, pedido, root = ROOT }) {
   m.pecas = planejar(readJson(pedido), formatos(root));
   writeJson(file, m);
   return { slug, pecas: m.pecas.map(resumo) };
+}
+
+// Cria o story de um post, só quando a designer decidir (cenário e CTA vêm dela, nunca presumidos).
+export function story({ slug, peca, cenario, cta: texto, formato, root = ROOT }) {
+  if (!CENARIOS.includes(cenario)) throw new Error('--cenario deve ser "feed" ou "capa" (pergunte à designer)');
+  const { file, m } = pauta(slug, root);
+  const pecas = m.pecas ?? [];
+  const post = pecas.find((x) => x.id === peca && x.tipo === 'post');
+  if (!post) throw new Error(`post não encontrado: ${peca}`);
+  const novo = montarStory({ post, cenario, cta: texto, story: medida(formato, 'instagram-story', formatos(root)) });
+  if (pecas.some((x) => x.id === novo.id)) throw new Error(`${novo.id} já existe`);
+  pecas.splice(pecas.indexOf(post) + 1, 0, novo);
+  m.pecas = pecas;
+  writeJson(file, m);
+  return { slug, criada: resumo(novo) };
 }
 
 export function listar({ slug, root = ROOT }) {
@@ -136,7 +159,8 @@ const USAGE = `uso: node scripts/pecas.mjs <comando>
   ver <slug> <peca>                       detalhe de uma peça (pranchetas, frames)
   status <slug> <peca> <${STATUS.join('|')}>
   cta <slug> <story-NN> --texto "<CTA>"   CTA do story só-capa
-pedido: {"posts":[{"tipo":"unico|carrossel","paginas":N,"formato":"instagram-feed-retrato","stories":"feed|capa","cta":"..."}],"storyFormato":"instagram-story"}`;
+  story <slug> <post-NN> --cenario feed|capa [--cta "<CTA>"]   cria o story de um post, SÓ quando a designer decidir (depois do post aprovado)
+pedido: {"posts":[{"tipo":"unico|carrossel","paginas":N,"formato":"instagram-feed-retrato"}]}  (sem "stories": story não se pergunta na abertura)`;
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [cmd, ...rest] = process.argv.slice(2);
@@ -148,6 +172,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       ver: () => obter({ slug: a._[0], peca: a._[1] }).peca,
       status: () => status({ slug: a._[0], peca: a._[1], valor: a._[2] }),
       cta: () => cta({ slug: a._[0], peca: a._[1], texto: a.texto }),
+      story: () => story({ slug: a._[0], peca: a._[1], cenario: a.cenario, cta: a.cta, formato: a.formato }),
     };
     if (!ops[cmd]) throw new Error(USAGE);
     process.stdout.write(JSON.stringify(ops[cmd]()) + '\n');

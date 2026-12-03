@@ -14,14 +14,54 @@ const SINAIS = [
   /\bprefiro\b|\bdaqui (pra|para) frente\b/i,
 ];
 
+const ESCOPO = [
+  '**Escopo (nunca presuma):** o que serve a um cliente nem sempre serve a outro.',
+  '- Designer disse "só para este cliente / só pra ela / nesta marca" → `--escopo cliente:<slug>`.',
+  '- Disse "para todos / em todas as peças / de qualquer cliente / guarda para todos" → `--escopo execucao`.',
+  '- **Ambíguo (não disse) → pergunte antes de gravar, em uma linha:** "Vale só para <cliente> ou para todos os clientes?". Sem cliente na pauta, pergunte também. "Sempre"/"nunca" fala de frequência, não de escopo: não vale como resposta.',
+  '- Passe as palavras dele que definiram o escopo em `--escopo-fala` (o comando recusa sem isso).',
+].join('\n');
+
 const LEMBRETE = [
   '# Lembrete do harness (hook aprendizado)',
   'A mensagem do designer parece uma correção ou um ensinamento. Antes de seguir:',
   '1. Já existe na memória (veja "Aprendizados relevantes" abaixo ou o núcleo)? → `node scripts/memoria.mjs reforcar <id> --pauta <slug>` e diga ao designer que errou algo já ensinado.',
-  '2. Novo, sobre execução ou cliente → `node scripts/memoria.mjs registrar --escopo execucao|cliente:<slug> --tipo regra|conceito|preferencia --texto "<regra operacional>" --fala "<palavras literais do designer>" --termos "<sinônimos>"` (+ `--sempre` se ele disse sempre/nunca). Só desta pauta → Decisões de design do handoff.',
-  '3. Confirme numa linha ("Anotado, faço assim daqui pra frente.").',
+  '2. Novo, sobre execução ou cliente → defina o ESCOPO (regras abaixo) e grave: `node scripts/memoria.mjs registrar --escopo execucao|cliente:<slug> --escopo-fala "<palavras dele sobre o escopo>" --tipo regra|conceito|preferencia --texto "<regra operacional>" --fala "<palavras literais do designer>" --termos "<sinônimos>"` (+ `--sempre` se ele disse sempre/nunca). Só desta pauta → Decisões de design do handoff.',
+  '3. Aplique o ajuste e confira por números; se o ajuste for visual, faça o checkpoint de correção (`.claude/policies/visao.md`) antes de pedir aprovação.',
+  '4. Esta correção fica **pendente de acerto**: quando ele aprovar o ajuste, grave o que foi aprovado (`memoria.mjs acerto`, ver lembrete de aprovação). Se ele recusar o ajuste, registre o que NÃO funcionou.',
+  '5. Confirme numa linha ("Anotado, faço assim daqui pra frente.") — só depois de o escopo estar definido.',
   'Não é correção (pedido normal de ajuste) → ignore este lembrete.',
+  '',
+  ESCOPO,
 ].join('\n');
+
+function lembreteAprovacao(pendentes, sessao) {
+  const lista = pendentes.map((x) => `- "${String(x.fala).slice(0, 160)}"`).join('\n');
+  return [
+    '# Lembrete do harness (hook aprendizado) — aprovação',
+    pendentes.length
+      ? `O designer aprovou depois de uma correção. Correção(ões) pendente(s) de acerto:\n${lista}`
+      : 'O designer aprovou ou elogiou algo. Se foi uma escolha específica (e não só "ok, seguir"), vale aprender com ela.',
+    'Aprenda com a aprovação — o acerto concreto, não só o erro:',
+    '1. Levante o que foi aplicado de fato (valores do lote/`expect`, camadas, cores, tamanhos, e o veredito do checkpoint de visão se houve). Nada de resumo vago.',
+    '2. Defina o ESCOPO (regras abaixo). Ambíguo → pergunte antes de gravar.',
+    `3. Grave: \`node scripts/memoria.mjs acerto --escopo execucao|cliente:<slug> --escopo-fala "<palavras dele sobre o escopo>" --antes "<o que estava errado / a correção dele>" --depois "<o que foi aplicado e aprovado, com valores>" --fala "<palavras de aprovação>" --termos "<sinônimos>" --pauta <slug> --sessao ${sessao || '<ID da sessão>'}\` (+ \`--ref <id>\` se corrige uma regra já registrada).`,
+    '4. Sem correção pendente e sem escolha específica → só anote em "Decisões de design" do handoff, sem gravar na memória.',
+    '5. Confirme numa linha ("Anotei o que deu certo.").',
+    '',
+    ESCOPO,
+  ].join('\n');
+}
+
+const APROVACAO = /\b(ficou\s+(muito\s+)?(bom|bem|[óo]timo|perfeito|certo|legal|lindo|show)|aprovad[oa]|[eé]\s+isso( mesmo)?|isso mesmo|era isso|gostei|adorei|amei|perfeito|exatamente|assim mesmo|t[aá]\s+(bom|[óo]timo|perfeito|lindo))\b/i;
+const POSITIVO_CURTO = /^\s*(ok|okay|sim|isso|beleza|blz|certo|pode seguir|segue|seguir|show|boa|valeu)\b/i;
+
+// "ok" sozinho só conta como aprovação quando há correção pendente de acerto.
+function aprovou(prompt, temPendente) {
+  if (typeof prompt !== 'string') return false;
+  if (APROVACAO.test(prompt)) return true;
+  return Boolean(temPendente) && POSITIVO_CURTO.test(prompt) && prompt.trim().split(/\s+/).length < 8;
+}
 
 function detecta(prompt) {
   return typeof prompt === 'string' && SINAIS.some((r) => r.test(prompt));
@@ -46,8 +86,16 @@ function vaiBuscar(prompt) {
   return !(OPERACIONAL.test(prompt) && palavras.length < 10);
 }
 
+function nomeSessao(sessionId) {
+  return String(sessionId).replace(/[^\w-]/g, '_');
+}
+
 function arquivoInjetados(root, sessionId) {
-  return path.join(root, 'workspace', 'memoria', 'injetados', `${String(sessionId).replace(/[^\w-]/g, '_')}.json`);
+  return path.join(root, 'workspace', 'memoria', 'injetados', `${nomeSessao(sessionId)}.json`);
+}
+
+function arquivoPendentes(root, sessionId) {
+  return path.join(root, 'workspace', 'memoria', 'pendentes', `${nomeSessao(sessionId)}.json`);
 }
 
 function lerInjetados(root, sessionId) {
@@ -62,6 +110,22 @@ function gravarInjetados(root, sessionId, ids) {
   const f = arquivoInjetados(root, sessionId);
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, JSON.stringify(ids));
+}
+
+function lerPendentes(root, sessionId) {
+  try {
+    const limite = Date.now() - 24 * 3600 * 1000;
+    return JSON.parse(fs.readFileSync(arquivoPendentes(root, sessionId), 'utf8')).filter((p) => Date.parse(p.em) >= limite);
+  } catch {
+    return [];
+  }
+}
+
+function gravarPendente(root, sessionId, fala) {
+  const f = arquivoPendentes(root, sessionId);
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  const todos = [...lerPendentes(root, sessionId), { fala: String(fala).slice(0, 400), em: new Date().toISOString() }].slice(-5);
+  fs.writeFileSync(f, JSON.stringify(todos));
 }
 
 function relevantes(root, prompt, cliente, sessionId) {
@@ -87,15 +151,23 @@ if (require.main === module) {
     } catch {}
     const prompt = typeof input.prompt === 'string' ? input.prompt : '';
     const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
+    const sid = input.session_id;
     const parts = [];
     const correcao = detecta(prompt);
+    const pendentes = sid ? lerPendentes(root, sid) : [];
+    const aprovacao = !correcao && aprovou(prompt, pendentes.length > 0);
     if (correcao || vaiBuscar(prompt)) {
-      const mem = relevantes(root, prompt, clienteDaSessao(root, input.session_id), input.session_id);
+      const mem = relevantes(root, prompt, clienteDaSessao(root, sid), sid);
       if (mem) parts.push(mem);
     }
-    if (correcao) parts.push(LEMBRETE);
+    if (correcao) {
+      if (sid) gravarPendente(root, sid, prompt);
+      parts.push(LEMBRETE);
+    } else if (aprovacao) {
+      parts.push(lembreteAprovacao(pendentes, sid));
+    }
     if (parts.length) process.stdout.write(parts.join('\n\n') + '\n');
   });
 }
 
-module.exports = { detecta, vaiBuscar, LEMBRETE, clienteDaSessao, arquivoInjetados };
+module.exports = { detecta, vaiBuscar, aprovou, lembreteAprovacao, LEMBRETE, ESCOPO, clienteDaSessao, arquivoInjetados, arquivoPendentes };

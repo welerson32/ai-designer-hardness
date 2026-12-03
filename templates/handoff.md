@@ -7,12 +7,13 @@ Saída: {{saida}}
 (o que a pauta precisa entregar: canal, campanha, prazo)
 
 ## Briefing
-Peças: lista oficial em `pauta.json` (`node scripts/pecas.mjs listar <slug>`; o hook mostra o andamento). Regras: `.claude/policies/pecas.md` — 1 PSD por peça, 1 prancheta por página, todo post tem story.
+Peças: lista oficial em `pauta.json` (`node scripts/pecas.mjs listar <slug>`; o hook mostra o andamento). Regras: `.claude/policies/pecas.md` — 1 PSD por peça, 1 prancheta por página. Story só se a designer pedir, depois do post aprovado (não perguntar antes).
 
 - Características esperadas: (tom, elementos obrigatórios, restrições)
 
-### Posts e stories
-- post-01: (único | carrossel N folhas) — story: (feed inteiro | só capa + CTA "...")
+### Posts
+- post-01: (único | carrossel N folhas)
+- Story: só quando a designer decidir (anotar aqui o cenário e o CTA que ela passar)
 
 ### Textos (literais, como vieram na pauta)
 #### post-01

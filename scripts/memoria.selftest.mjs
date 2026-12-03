@@ -1,8 +1,10 @@
 import assert from 'node:assert';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { registrar, reforcar, nucleo, buscar, importar, carregar, tokens, LIB_DIR, embedderLocal } from './memoria.mjs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { registrar, reforcar, acerto, lerPendentes, arquivoPendentes, nucleo, buscar, importar, carregar, tokens, LIB_DIR, embedderLocal } from './memoria.mjs';
 
 const DIM = 64;
 const fake = async (textos) => textos.map((t) => {
@@ -54,6 +56,30 @@ try {
 
   const lex = await buscar({ root, embed: async () => { throw new Error('x'); }, consulta: 'logo canto', cliente: 'acme' }).catch(() => null);
   assert.equal(lex, null, 'embed explícito que falha propaga');
+
+  // aprendizado por aprovação: escopo nunca presumido
+  await assert.rejects(() => acerto({ root, embed: fake, escopo: 'execucao', depois: 'x' }), /escopoFala/);
+  await assert.rejects(() => acerto({ root, embed: fake, escopo: 'execucao', escopoFala: 'para todos' }), /depois/);
+  mkdirSync(dirname(arquivoPendentes(root, 's1')), { recursive: true });
+  writeFileSync(arquivoPendentes(root, 's1'), JSON.stringify([{ fala: 'logo embaixo', em: new Date().toISOString() }]));
+  assert.equal(lerPendentes({ root, sessao: 's1' }).length, 1);
+  const ac = await acerto({ root, embed: fake, escopo: 'cliente:acme', escopoFala: 'só pra ela', antes: 'logo no topo', depois: 'logo centralizado a 1250px da base', fala: 'ficou ótimo', ref: 'm-0002', sessao: 's1' });
+  assert.equal(ac.item.tipo, 'acerto');
+  assert.equal(ac.item.origem, 'aprovacao');
+  assert.equal(ac.item.escopo, 'cliente:acme');
+  assert.equal(ac.item.escopoFala, 'só pra ela');
+  assert.equal(ac.item.ref, 'm-0002');
+  assert.match(ac.item.texto, /antes[^]*logo no topo[^]*Depois \(aprovado\): logo centralizado a 1250px/);
+  assert.equal(lerPendentes({ root, sessao: 's1' }).length, 0, 'acerto limpa a pendência da sessão');
+  b = await buscar({ root, embed: fake, consulta: 'logo centralizado 1250px', cliente: 'acme' });
+  assert.ok(b.itens.some((i) => i.tipo === 'acerto'), 'acerto é encontrado pela busca');
+  b = await buscar({ root, embed: fake, consulta: 'logo centralizado 1250px', cliente: 'outro' });
+  assert.ok(!b.itens.some((i) => i.tipo === 'acerto'), 'acerto de um cliente não vaza para outro');
+
+  // CLI recusa gravar sem as palavras do designer sobre o escopo
+  const cli = spawnSync(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), 'memoria.mjs'), 'registrar', '--escopo', 'execucao', '--texto', 'x'], { encoding: 'utf8' });
+  assert.notEqual(cli.status, 0);
+  assert.match(cli.stderr, /Nunca presuma/);
 
   const ws = join(root, 'imp');
   mkdirSync(join(ws, 'workspace', 'clientes', 'acme'), { recursive: true });

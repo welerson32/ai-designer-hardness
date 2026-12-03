@@ -5,7 +5,7 @@ O adb-mcp não executa arquivos de script (e `.jsx` não roda em plugin UXP). Aq
 - **`pauta.mjs`** / **`cliente.mjs`** — pautas (nova, listar, vincular, saída, encerrar) e clientes (nova, listar, checar lacunas, concluir).
 - **`aplicar.mjs`** — fala direto com o plugin pelo proxy (porta 3001): aplica lote comando a comando, detecta erro (inclusive `_obj:"error"` devolvido como sucesso), desfaz pelo snapshot, confere `expect` e devolve JSON enxuto, sem a árvore de camadas. Também `--receita`/`--tool` avulsas. Mapa tool → ação do plugin em `acoes-ps.json` (gerado do `ps-mcp.py` da versão travada).
 - **`memoria.mjs`** — memória do designer (aprendizados de execução e por cliente) com busca vetorial local (modelo `multilingual-e5-base` em `vendor/memoria/`) + palavra-chave; fallback só palavra-chave.
-- **`pecas.mjs`** — plano das peças da pauta (posts + stories, 1 PSD por peça, 1 prancheta por página), andamento e CTA.
+- **`pecas.mjs`** — plano das peças da pauta (posts; o story entra depois, com `story`, quando a designer decidir; 1 PSD por peça, 1 prancheta por página), andamento e CTA.
 - **`geo.mjs`** — cálculo de layout determinístico (`center`, `align`, `move-to`, `grid`, `distribute`, `pranchetas`). `node scripts/geo.mjs` sem argumentos mostra o uso.
 - **`exportar.mjs`** — gera o lote que exporta uma imagem por prancheta da peça.
 - **`recipe.mjs`** — monta comandos a partir das receitas: `node scripts/recipe.mjs <receita> k=v ...` ou `--lote <arquivo>`.

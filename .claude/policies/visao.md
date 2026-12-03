@@ -7,6 +7,7 @@ Objetivo: validar a peça olhando o Photoshop (elementos e texto) sem inflar o h
 - **Meio** — depois dos lotes de layout + tipografia da peça, antes do acabamento. Confirma andamento: elementos no lugar, textos presentes, nada cortado.
 - **Fim** — antes de `status … aprovada` e antes de `exportar.mjs`. Confirma entrega: texto literal do briefing, hierarquia, margens, contraste, sem sobra/camada vazando.
 - Carrossel: um checkpoint por prancheta, no mesmo `ps-art-director` (uma captura por prancheta, no máximo; peça inteira cabendo na janela → uma captura só).
+- **Correção** — depois de aplicar uma correção **visual** do designer (algo que número não prova: cor, respiro, peso, composição), antes de pedir aprovação. Uma captura, critério = a correção nas palavras dele. Serve para o harness saber como ficou o acerto e gravá-lo quando ele aprovar (`.claude/policies/aprendizado.md`). Correção que número prova (posição, tamanho, texto) → só `expect`, sem captura.
 - Fora disso, só a pedido do usuário. Nunca captura "para ver como ficou" a cada lote.
 
 ## Como

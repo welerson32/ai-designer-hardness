@@ -15,7 +15,7 @@ Quem usa é designer (Photoshop intermediário+), sem contato com código. Tom e
 
 1. **Ambiente:** contexto do hook com **PROBLEMAS** ou conexão ausente com o Photoshop aberto → skill `ps-setup` antes de tudo. Nunca peça terminal ao usuário.
 2. **Pauta:** sessão sem pauta → skill `ps-pauta` (uma pauta = uma sessão). Cliente precisa estar `pronto` (skill `ps-cliente`, em sessão própria).
-3. **Peças** (`.claude/policies/pecas.md`): uma por vez, post → aprovado → story dele. `node scripts/pecas.mjs status` marca o andamento.
+3. **Peças** (`.claude/policies/pecas.md`): uma por vez; o post vai até o fim. **Story não se pergunta nem se sugere**: a designer decide depois de aprovar o post; só então cria-se o story (`pecas.mjs story`). `node scripts/pecas.mjs status` marca o andamento.
 4. **Etapas** (layout → tipografia → acabamento): uma etapa = um lote (`ps-plan`).
 5. **Validar por números** (`expect`) a cada lote, e **por visão nos checkpoints** (`.claude/policies/visao.md`): meio e fim de cada peça, via `ps-art-director`. Peça só vira `aprovada`/exportada com veredito `aprovado` do checkpoint fim.
 6. **Fim de macro-etapa** → skill `ps-handoff` + sugestão de compactar.
@@ -31,6 +31,8 @@ Quem usa é designer (Photoshop intermediário+), sem contato com código. Tom e
 - **Memória do designer (prioridade máxima) — `scripts/memoria.mjs`, busca vetorial local:** é a experiência acumulada. Jeitos de fazer são ensinados, nunca presumidos.
   - **Ler:** núcleo (regras "sempre") vem no início da sessão; aprendizados relevantes chegam a cada mensagem (hook `aprendizado`); **antes de planejar cada etapa**, `node scripts/memoria.mjs buscar "<peça + etapa + elementos>" --cliente <slug>`. Nada encontrado e é jeito de fazer → pergunte.
   - **Gravar na hora, antes de seguir:** toda correção ou ensinamento sobre **execução** (`--escopo execucao`) ou **cliente** (`--escopo cliente:<slug>`) → `memoria.mjs registrar`, com `--fala` literal do designer e `--termos` (sinônimos para a busca achar). "Sempre/nunca" → `--sempre`. Já existia e você errou de novo → `reforcar <id>` (vira núcleo). Só desta pauta → Decisões de design do handoff, não na memória.
+  - **Escopo: nunca presuma** (o que serve a um cliente nem sempre serve a outro). Só deste cliente ≠ para todos. Não ficou explícito → pergunte "Vale só para <cliente> ou para todos os clientes?" antes de gravar. "Sempre/nunca" é frequência, não escopo. O comando recusa gravar sem `--escopo-fala` (as palavras dele sobre o escopo).
+  - **Aprender com aprovação e feedback** (`.claude/policies/aprendizado.md`): corrigiu → ajuste conferido (números e, se visual, checkpoint de correção) → ele aprovou → `memoria.mjs acerto` guarda o que foi aplicado e aprovado, com valores, ligado ao erro. Ele recusou o ajuste → registre o que não funcionou. A visão existe para você saber como era o acerto, não só o erro.
   - **Fidelidade:** siga o texto registrado; nunca reinterprete, resuma ou contrarie. Mudou de ideia → `registrar --substitui <id>` (o antigo fica guardado, inativo). Nada é apagado. `metodo.md` e Aprendizados do dossiê antigos são importados sozinhos no início da sessão.
 - **Carregamento:** o hook de início injeta núcleo, dossiê e handoff só se a conversa já começa com pauta. Abriu ou retomou pauta no meio da conversa → `ps-pauta` roda `session-handoff.cjs --sessao` (obrigatório).
 - **Cliente:** o dossiê é o único arquivo do cliente lido nas pautas.
@@ -46,7 +48,7 @@ Quem usa é designer (Photoshop intermediário+), sem contato com código. Tom e
 
 ## Mapa
 
-- `.claude/agents/` — `ps-art-director`. `.claude/skills/` — `ps-setup`, `ps-cliente`, `ps-pauta`, `ps-plan`, `ps-handoff`. `.claude/policies/` — `pecas`, `leitura-estado`, `sessao`, `visao`. `.claude/hooks/` — `batchplay-guard`, `session-handoff` (self-test: `node .claude/hooks/<nome>.selftest.cjs`).
+- `.claude/agents/` — `ps-art-director`. `.claude/skills/` — `ps-setup`, `ps-cliente`, `ps-pauta`, `ps-plan`, `ps-handoff`. `.claude/policies/` — `pecas`, `leitura-estado`, `sessao`, `visao`, `aprendizado`. `.claude/hooks/` — `batchplay-guard`, `session-handoff` (self-test: `node .claude/hooks/<nome>.selftest.cjs`).
 - `scripts/` — `aplicar`, `memoria`, `cliente`, `pauta`, `pecas`, `geo`, `exportar`, `recipe`, `preview` (`.mjs`; self-tests `<nome>.selftest.mjs`), `visao/` (MCP próprio de captura da janela do PS: `servidor.mjs` + `capturar.ps1`), `acoes-ps.json` (tool → ação do plugin), `recipes/`, `setup/` (`doctor`, `install`, `atualizar`), `dev/`.
 - `actions/`, `templates/`, `setup/` (versão travada do adb-mcp + pacote do plugin), `vendor/` (ignorado).
 - `workspace/` (ignorado): `perfil.json`, `memoria/` (`aprendizados.jsonl` = fonte da verdade, `vetores.json` = índice recalculável), `metodo.md` (legado), `sessoes.json`, `clientes/<slug>/`, `pautas/<slug>/` (`pauta.json`, `pedido-pecas.json`, `handoff.md`, `estado.json`, `etapas/`).

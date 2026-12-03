@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, readdirSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -12,7 +12,7 @@ const MIN_LEX = 0.34;
 export const LIB_VERSAO = '3.7.5';
 export const LIB_DIR = join(ROOT, 'vendor', 'memoria');
 const MODELOS_DIR = join(LIB_DIR, 'modelos');
-const TIPOS = new Set(['regra', 'conceito', 'preferencia']);
+const TIPOS = new Set(['regra', 'conceito', 'preferencia', 'acerto']);
 const SIMILAR = 0.92;
 
 export function paths(root = ROOT) {
@@ -117,7 +117,7 @@ async function completarVetores(root, mem, embed) {
   gravarVetores(root, mem.vetores);
 }
 
-export async function registrar({ escopo, tipo = 'regra', texto, fala = '', termos = [], sempre = false, pauta = '', substitui = '', origem = 'designer', root = ROOT, embed }) {
+export async function registrar({ escopo, tipo = 'regra', texto, fala = '', termos = [], sempre = false, pauta = '', substitui = '', origem = 'designer', escopoFala = '', ref = '', root = ROOT, embed }) {
   if (!escopo || !(escopo === 'execucao' || /^cliente:[\w-]+$/.test(escopo))) throw new Error('escopo: execucao | cliente:<slug>');
   if (!TIPOS.has(tipo)) throw new Error(`tipo: ${[...TIPOS].join(' | ')}`);
   if (!texto || !String(texto).trim()) throw new Error('texto obrigatório');
@@ -133,6 +133,8 @@ export async function registrar({ escopo, tipo = 'regra', texto, fala = '', term
     termos: Array.isArray(termos) ? termos : String(termos).split(',').map((t) => t.trim()).filter(Boolean),
     sempre: Boolean(sempre), reincidencias: 0, pauta, origem, ativo: true,
     criadoEm: new Date().toISOString(), hash: h,
+    ...(escopoFala ? { escopoFala: String(escopoFala).trim() } : {}),
+    ...(ref ? { ref } : {}),
   };
 
   let similares = [];
@@ -167,6 +169,33 @@ export function reforcar({ id, pauta = '', root = ROOT }) {
   const patch = { id, reincidencias: (it.reincidencias ?? 0) + 1, sempre: true, ultimaReincidencia: { pauta, em: new Date().toISOString() } };
   gravarItem(root, patch);
   return { ...it, ...patch };
+}
+
+// Correções do designer ainda sem o "acerto" aprovado (escritas pelo hook aprendizado, limpas por `acerto --sessao`).
+const nomeSessao = (s) => String(s).replace(/[^\w-]/g, '_');
+export const arquivoPendentes = (root, sessao) => join(paths(root).dir, 'pendentes', `${nomeSessao(sessao)}.json`);
+
+export function lerPendentes({ sessao, root = ROOT }) {
+  try {
+    const lim = Date.now() - 24 * 3600 * 1000;
+    return JSON.parse(readFileSync(arquivoPendentes(root, sessao), 'utf8')).filter((p) => Date.parse(p.em) >= lim);
+  } catch {
+    return [];
+  }
+}
+
+export function limparPendentes({ sessao, root = ROOT }) {
+  try { rmSync(arquivoPendentes(root, sessao), { force: true }); } catch { /* nada a limpar */ }
+}
+
+// Aprendizado por aprovação: guarda o que foi aplicado e o designer aprovou, ligado ao erro/correção que o originou.
+export async function acerto({ escopo, escopoFala, antes, depois, fala = '', termos = [], ref = '', pauta = '', sessao = '', root = ROOT, embed }) {
+  if (!String(escopoFala ?? '').trim()) throw new Error('escopoFala obrigatório: palavras do designer que definiram o escopo (nunca presuma)');
+  if (!String(depois ?? '').trim()) throw new Error('depois obrigatório: o que foi aplicado e aprovado (valores concretos)');
+  const texto = `Acerto aprovado${antes ? ` — antes (recusado/corrigido): ${String(antes).trim()}` : ''}. Depois (aprovado): ${String(depois).trim()}`;
+  const r = await registrar({ escopo, tipo: 'acerto', texto, fala, termos, pauta, origem: 'aprovacao', escopoFala, ref, root, embed });
+  if (sessao) limparPendentes({ sessao, root });
+  return r;
 }
 
 export const NUCLEO_MAX = 40;
@@ -294,8 +323,14 @@ function args(argv) {
 }
 
 const USAGE = `uso: node scripts/memoria.mjs <comando>
-  registrar --escopo execucao|cliente:<slug> --texto "<regra operacional>" [--tipo regra|conceito|preferencia]
+  registrar --escopo execucao|cliente:<slug> --escopo-fala "<palavras do designer que definiram o escopo>"
+            --texto "<regra operacional>" [--tipo regra|conceito|preferencia]
             [--fala "<palavras do designer>"] [--termos "sinônimos,termos"] [--sempre] [--pauta <slug>] [--substitui <id>]
+            Escopo NUNCA se presume: "só para este cliente" → cliente:<slug>; "para todos" → execucao; ambíguo → pergunte antes.
+            "sempre" (frequência, --sempre) não é "para todos os clientes" (escopo).
+  acerto --escopo execucao|cliente:<slug> --escopo-fala "<...>" --antes "<o que estava errado/foi corrigido>"
+         --depois "<o que foi aplicado e aprovado, com valores>" [--fala "<palavras de aprovação>"] [--ref <id>]
+         [--termos "..."] [--pauta <slug>] [--sessao <id>]   aprendizado por aprovação (limpa as correções pendentes da sessão)
   reforcar <id> [--pauta <slug>]          designer corrigiu de novo algo já registrado → vira regra "sempre"
   buscar "<consulta>" [--cliente <slug>] [--k 6] [--sem-nucleo] [--excluir id1,id2] [--margem 0.05] [--minimo [cos]]
   nucleo [--cliente <slug>]               regras "sempre" (execução + cliente), no máximo ${NUCLEO_MAX}; o resto vem por busca
@@ -311,8 +346,14 @@ if (isMain) {
   const out = (x) => process.stdout.write((typeof x === 'string' ? x : JSON.stringify(x, null, 2)) + '\n');
   try {
     if (cmd === 'registrar') {
-      const r = await registrar({ escopo: a.escopo, tipo: a.tipo, texto: a.texto, fala: a.fala, termos: a.termos ?? '', sempre: a.sempre === true, pauta: a.pauta ?? '', substitui: a.substitui ?? '' });
+      if (typeof a['escopo-fala'] !== 'string' || !a['escopo-fala'].trim()) {
+        throw new Error('Escopo não confirmado. Nunca presuma: se o designer não disse, pergunte "Vale só para <cliente> ou para todos os clientes?" e passe a resposta literal em --escopo-fala.');
+      }
+      const r = await registrar({ escopo: a.escopo, tipo: a.tipo, texto: a.texto, fala: a.fala, termos: a.termos ?? '', sempre: a.sempre === true, pauta: a.pauta ?? '', substitui: a.substitui ?? '', escopoFala: a['escopo-fala'] });
       out([`${r.status}: ${linha(r.item)}`, ...(r.similares?.length ? ['parecidos já registrados (se for a mesma regra, use --substitui <id> ou reforcar <id>):', ...r.similares.map((s) => `  ${s.id} (${s.score.toFixed(3)}) ${s.texto}`)] : []), ...(r.semVetor ? ['aviso: modelo local indisponível, vetor fica para a próxima busca'] : [])].join('\n'));
+    } else if (cmd === 'acerto') {
+      const r = await acerto({ escopo: a.escopo, escopoFala: typeof a['escopo-fala'] === 'string' ? a['escopo-fala'] : '', antes: a.antes ?? '', depois: a.depois, fala: a.fala ?? '', termos: a.termos ?? '', ref: a.ref ?? '', pauta: a.pauta ?? '', sessao: a.sessao ?? '' });
+      out(`${r.status}: ${linha(r.item)}`);
     } else if (cmd === 'reforcar') {
       out(`reforçado: ${linha(reforcar({ id: a._[1], pauta: a.pauta ?? '' }))}`);
     } else if (cmd === 'buscar') {

@@ -2,7 +2,7 @@ import assert from 'node:assert';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { planejar, plano, listar, obter, status, cta } from './pecas.mjs';
+import { planejar, plano, listar, obter, status, cta, story } from './pecas.mjs';
 
 const tabela = {
   'instagram-feed-retrato': { W: 1080, H: 1350, margem: 60 },
@@ -38,7 +38,9 @@ assert.strictEqual(s3.pranchetas.length, 1);
 assert.strictEqual(s3.cta, null);
 assert.strictEqual(pecas.filter((p) => p.tipo === 'story').length, 3);
 
-assert.throws(() => planejar({ posts: [{ tipo: 'unico' }] }, tabela), /feed" ou "capa/);
+assert.throws(() => planejar({ posts: [{ tipo: 'unico', stories: 'xyz' }] }, tabela), /feed" ou "capa/);
+// story não é perguntado na abertura: sem "stories" no pedido, só o post entra no plano
+assert.deepStrictEqual(planejar({ posts: [{ tipo: 'unico' }, { tipo: 'carrossel', paginas: 3 }] }, tabela).map((p) => p.id), ['post-01', 'post-02']);
 assert.throws(() => planejar({ posts: [{ tipo: 'carrossel', paginas: 1, stories: 'feed' }] }, tabela), /paginas >= 2/);
 assert.throws(() => planejar({ posts: [] }, tabela), /sem posts/);
 assert.throws(() => planejar({ posts: [{ tipo: 'unico', formato: 'xyz', stories: 'feed' }] }, tabela), /formato desconhecido/);
@@ -64,6 +66,18 @@ try {
   assert.throws(() => status({ slug: 'p1', peca: 'post-01', valor: 'feito', root }), /status deve ser/);
   assert.throws(() => cta({ slug: 'p1', peca: 'post-01', texto: 'x', root }), /não é story só-capa/);
   assert.strictEqual(JSON.parse(readFileSync(join(dir, 'pauta.json'), 'utf8')).saida, 'C:/x');
+
+  // story sob demanda, depois do post: cenário e CTA vêm da designer
+  const pedido2 = join(root, 'pedido2.json');
+  writeFileSync(pedido2, JSON.stringify({ posts: [{ tipo: 'carrossel', paginas: 3 }, { tipo: 'unico' }] }));
+  assert.deepStrictEqual(plano({ slug: 'p1', pedido: pedido2, root }).pecas, ['post-01 carrossel 3p 1080x1350 [pendente]', 'post-02 unico 1p 1080x1350 [pendente]']);
+  assert.throws(() => story({ slug: 'p1', peca: 'post-01', root }), /feed" ou "capa/);
+  assert.throws(() => story({ slug: 'p1', peca: 'post-09', cenario: 'feed', root }), /post não encontrado/);
+  assert.deepStrictEqual(story({ slug: 'p1', peca: 'post-01', cenario: 'feed', root }).criada, 'story-01 story/feed 3p 1080x1920 [pendente]');
+  assert.throws(() => story({ slug: 'p1', peca: 'post-01', cenario: 'capa', root }), /já existe/);
+  story({ slug: 'p1', peca: 'post-02', cenario: 'capa', cta: 'Agende', root });
+  assert.deepStrictEqual(listar({ slug: 'p1', root }).pecas.map((x) => x.split(' ')[0]), ['post-01', 'story-01', 'post-02', 'story-02']);
+  assert.strictEqual(obter({ slug: 'p1', peca: 'story-02', root }).peca.cta, 'Agende');
 } finally {
   rmSync(root, { recursive: true, force: true });
 }
