@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, nucleo, buscar, linha } from './memoria.mjs';
+import { resumirLotes, carregarPadrao, linhasPadrao } from './padrao.mjs';
 
 export const TTL_MIN = 45;
 const MAX_PAUTAS = 3;
@@ -29,40 +30,7 @@ export function clienteDaSessao(root, sessao) {
   return { slug, cliente: lerJson(join(ws, 'pautas', slug, 'pauta.json'))?.cliente ?? '' };
 }
 
-const hex = (c) => (c && typeof c === 'object' && 'red' in c
-  ? '#' + [c.red, c.green, c.blue].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase()
-  : '');
-
-// Lê os lotes aplicados de uma pauta e resume COMO a arte foi feita (fontes, tamanhos, cores, fundo).
-export function resumirLotes(etapasDir) {
-  if (!existsSync(etapasDir)) return null;
-  const textos = new Map();
-  const fundo = [];
-  const outros = new Map();
-  let centralizou = false;
-  const arquivos = readdirSync(etapasDir).filter((f) => f.endsWith('.json')).sort();
-  for (const f of arquivos) {
-    if (/erro|ruim|exportar|teste/i.test(f)) continue;
-    if (/central/i.test(f)) centralizou = true;
-    const lote = lerJson(join(etapasDir, f));
-    for (const s of lote?.steps ?? []) {
-      const a = s.args ?? {};
-      if (s.tool === 'create_single_line_text_layer' || s.tool === 'create_multi_line_text_layer') {
-        textos.set(a.layer_name ?? a.text, { nome: a.layer_name, texto: a.text, fonte: a.postscript_font_name, tam: a.font_size, cor: hex(a.text_color), pos: a.position });
-      } else if (s.tool === 'create_gradient_layer_style') {
-        fundo.push(`degradê ${a.type ?? ''} ${a.angle ?? ''}°: ${(a.color_stops ?? []).map((c) => `${hex(c.color)}@${c.location}%`).join(' → ')}`);
-      } else if (s.tool === 'fill_selection') {
-        fundo.push(`preenchimento ${hex(a.color)} opacidade ${a.opacity ?? 100}%`);
-      } else if (s.tool === 'apply_gaussian_blur') {
-        fundo.push(`desfoque ${a.radius}px`);
-      } else if (s.tool && !/^(select_|clear_selection|set_active|get_|save_|create_document|delete_layer|rename)/.test(s.tool)) {
-        outros.set(s.tool, (outros.get(s.tool) ?? 0) + 1);
-      }
-    }
-  }
-  if (!textos.size && !fundo.length && !outros.size) return null;
-  return { textos: [...textos.values()], fundo, outros: [...outros], centralizou };
-}
+export { resumirLotes };
 
 function decisoesDoHandoff(md) {
   const m = String(md ?? '').match(/^##\s*Decis[õo]es de design[^\n]*\n([\s\S]*?)(?=^##\s|$(?![\s\S]))/m);
@@ -73,7 +41,7 @@ function decisoesDoHandoff(md) {
 function fichaDaPauta(meta, dir, atual) {
   const feitas = (meta.pecas ?? []).filter((p) => p.status === 'aprovada' || p.status === 'exportada');
   if (!feitas.length) return null;
-  const r = resumirLotes(join(dir, 'etapas'));
+  const r = resumirLotes(join(dir, 'etapas'), { pecasOk: new Set(feitas.map((p) => p.id)), incluirLegado: feitas.length === 1 });
   const decisoes = decisoesDoHandoff(readFileSync(join(dir, 'handoff.md'), 'utf8').toString());
   const linhas = [`### ${meta.nome} (${meta.slug})${atual ? ' — ESTA pauta' : ''}`, `Peças prontas: ${feitas.map((p) => `${p.id} (${p.modelo ?? p.tipo}, ${p.W}x${p.H}, ${p.status})`).join('; ')}`];
   if (r?.fundo.length) linhas.push(`Fundo: ${r.fundo.join(' | ')}`);
@@ -116,7 +84,8 @@ export async function refrescar({ root = ROOT, sessao = '', cliente = '', consul
   const out = [`# Refresco da memória${cli ? ` — cliente ${cli}` : ' — sem cliente'}${consulta ? ` — ${consulta}` : ''}`];
   out.push('## 1. Regras fixas (núcleo)', nuc.map(linha).join('\n') || '(nenhuma ainda)');
   out.push('## 2. Aprendizados e acertos relacionados', rel.itens.map(linha).join('\n') || (consulta ? '(nada parecido registrado)' : '(sem consulta — passe --consulta "<peça + etapa + elementos>")'));
-  out.push('## 3. Posts já feitos deste cliente — padrão', fichas.join('\n\n') || (cli
+  const consolidado = cli ? linhasPadrao(carregarPadrao(root, cli)) : [];
+  out.push('## 3. Posts já feitos deste cliente — padrão', ...(consolidado.length ? ['### Padrão consolidado (aprovado pela designer — é o ponto de partida)', consolidado.join('\n\n'), '### Peças recentes (como foram feitas)'] : []), fichas.join('\n\n') || (cli
     ? '(nenhum post aprovado/exportado deste cliente ainda) → o padrão vem do dossiê e das referências; faltou, PERGUNTE ao designer, não invente.'
     : '(pauta sem cliente: sem histórico para consultar)'));
   out.push([

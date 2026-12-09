@@ -12,7 +12,7 @@ O adb-mcp não executa arquivos de script (e `.jsx` não roda em plugin UXP). Aq
 - **`preview.mjs`** — chamadas do preview barato (duplicar → recortar → ≤ 800px → capturar → fechar cópia). Uso exclusivo do `ps-art-director`.
 - **`recipes/`** — receitas batchPlay enviadas por `call_batch_play_command` (servidor `photoshop-bp`).
 
-Self-tests: `node scripts/<nome>.selftest.mjs` (`aplicar`, `cliente`, `pauta`, `memoria`, `refrescar`, `pecas`, `geo`, `exportar`, `recipe`, `preview`, `vista`).
+Self-tests: `node scripts/<nome>.selftest.mjs` (`aplicar`, `cliente`, `pauta`, `memoria`, `refrescar`, `pecas`, `geo`, `exportar`, `recipe`, `preview`, `vista`, `padrao`).
 
 ## Formato de receita
 

@@ -12,6 +12,16 @@ O harness "aprendia num dia e desaprendia no outro" porque consultar a memória 
 - Sem post anterior nem memória para o ponto → pergunte; não invente.
 - A ficha vem dos arquivos de `workspace/pautas/*/etapas` e do handoff das pautas com peça `aprovada`/`exportada`: por isso, ao aprovar uma peça, mantenha o handoff com as Decisões de design reais.
 
+## 0b. Padrão do cliente (`scripts/padrao.mjs`)
+
+Como as peças **aprovadas** do cliente são feitas, consolidado em `workspace/clientes/<slug>/padrao.json` (versionado, por tipo: `unico`, `carrossel:capa`, `carrossel:miolo`, `carrossel:fecho`, `story`). O `refrescar` mostra o padrão consolidado como ponto de partida.
+
+- Fonte: os lotes aplicados, que carregam `peca` (e `folha`). Posições ficam relativas à folha.
+- `extrair <slug> <peca> [--folha]` → rascunho (não grava). `comparar … --tipo <chave>` → onde a peça diverge do padrão.
+- **Promover** (`promover … --tipo --fala --escopo-fala`): só peça `aprovada`/`exportada`, com as palavras dela de aprovação e de que **vale como padrão do cliente** (nunca presuma; pergunte "Vale como padrão do <cliente>?"). Versão anterior vai para o histórico; o acerto também entra na memória (busca).
+- Divergiu do padrão e ela aprovou → pergunte se é só desta peça ou novo padrão. Só desta peça → Decisões de design do handoff.
+- Padrão não substitui o que ela ensinou: regra registrada na memória vale mais.
+
 ## 1. Escopo — nunca presuma
 
 O que serve a um cliente nem sempre serve a outro.

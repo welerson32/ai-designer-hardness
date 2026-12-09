@@ -57,12 +57,15 @@ assert.equal(r.rollback, 'não necessário');
 assert.equal(erroDoPacote({ status: 'FAILURE', message: 'x' }), 'x');
 assert.match(enxugar({ a: 'y'.repeat(5000) }), /caracteres\]$/);
 
-r = await executarLote({ name: 'p', steps: [{ tool: 'place_image', args: { layer_id: 3, image_path: 'x.png' } }] }, async (cmd) => {
+r = await executarLote({ name: 'p', peca: 'post-01', steps: [{ tool: 'place_image', args: { layer_id: 3, image_path: 'x.png' } }] }, async (cmd) => {
   assert.ok(!('falsoErro' in cmd), 'metadado não vai ao plugin');
   return cmd.action === 'placeImage' ? { status: 'FAILURE', message: 'Error calling placeImage : rasterizeLayer : Could not find layerId : 4' } : ok();
 });
 assert.equal(r.status, 'OK');
 assert.equal(r.avisos.length, 1);
+
+r = await executarLote({ name: 'q', steps: [{ recipe: 'deselect', params: {} }] }, async () => ok());
+assert.ok(r.avisos?.some((a) => /sem "peca"/.test(a)), 'lote sem peca avisa');
 
 const indice = [
   { name: 'folha-01', layerID: 5, layerKind: 7, parentLayerID: -1, visible: true, boundsNoEffects: { left: 0, top: 0, right: 1080, bottom: 1350 } },

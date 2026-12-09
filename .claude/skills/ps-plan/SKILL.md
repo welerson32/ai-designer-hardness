@@ -12,11 +12,13 @@ Quem decide, planeja e aplica é você (thread principal). Script faz conta e tr
 0. **Refrescar (obrigatório, trava no hook):** `node scripts/refrescar.mjs --sessao <ID desta sessão> --consulta "<peça + etapa + elementos envolvidos>"`. Devolve núcleo, aprendizados/acertos e o **padrão dos posts já feitos do cliente** (fontes, tamanhos, cores, fundo, decisões). Antes de planejar, entenda o padrão e siga-o; divergir só com motivo, avisando. O plano não pode contrariar aprendizado registrado. Sem refresco nos últimos 45 min o hook bloqueia `aplicar.mjs <lote>.json`. Mudou de etapa ou de peça → refresque de novo com a consulta nova.
 1. IDs/bounds no `<pauta>/estado.json`. Faltou camada → `node scripts/aplicar.mjs --camadas nome=… tipo=… prancheta=…` (uma busca com tudo da etapa). Canvas ou seleção ativa → `node scripts/aplicar.mjs --tool get_document_info '{}'` / `--receita active-layers`.
 2. Conta → `node scripts/geo.mjs` (`center`, `align`, `move-to`, `grid`, `distribute`, `pranchetas`). Nunca conta de cabeça.
-3. Escreva `<pauta>/etapas/<NN-nome>.json` com **todas** as alterações da etapa:
+3. Escreva `<pauta>/etapas/<NN-nome>.json` com **todas** as alterações da etapa. **`peca` é obrigatório** (id da peça, ex.: `post-01`) e `folha` quando o lote mexe em uma folha só: é por eles que o padrão do cliente aprende com a peça aprovada (sem `peca`, o `aplicar` avisa e o lote não entra no padrão):
 
 ```json
 {
   "name": "02-alinhar-titulos",
+  "peca": "post-01",
+  "folha": "folha-02",
   "doc": 101,
   "steps": [
     { "recipe": "move-layer", "params": { "layerId": 12, "dx": 0, "dy": 485 } },
