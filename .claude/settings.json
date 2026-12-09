@@ -22,6 +22,7 @@
       "Bash(node scripts/refrescar.mjs:*)",
       "Bash(node scripts/vista.mjs:*)",
       "Bash(node scripts/padrao.mjs:*)",
+      "Bash(node scripts/lint.mjs:*)",
       "Bash(node scripts/aplicar.mjs:*)",
       "Bash(node .claude/hooks/session-handoff.cjs:*)",
       "Read(./workspace/**)",

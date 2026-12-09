@@ -34,7 +34,7 @@ Quem decide, planeja e aplica é você (thread principal). Script faz conta e tr
 5. Sucesso → grave `expect` (ou o `real` devolvido) no cache; camadas de escrita imprevisível → `bounds: null`.
 6. Tool sem mapeamento em `scripts/acoes-ps.json` ou de imagem/crédito (`generate_image`, `generative_fill`, `harmonize_layer`, `get_document_image`) → fora do lote, pela tool do MCP, com aprovação.
 
-7. **Checkpoints de visão** (`.claude/policies/visao.md`): fechou layout + tipografia de um **post de uma folha** → checkpoint **meio**; **carrossel não tem meio**; peça pronta → checkpoint **fim** (carrossel: uma captura por folha, ≤5 folhas por chamada) antes de `aprovada`/exportar. Ambos via `ps-art-director`, nunca captura na thread principal.
+7. **Checkpoints de visão** (`.claude/policies/visao.md`): fechou layout + tipografia de um **post de uma folha** → checkpoint **meio**; **carrossel não tem meio**; peça pronta → checkpoint **fim** (carrossel: uma captura por folha, ≤5 folhas por chamada) antes de `aprovada`/exportar. Antes de cada checkpoint rode `node scripts/lint.mjs <slug> <peca>` (`corrigir` → corrija antes de gastar captura). Ambos via `ps-art-director`, nunca captura na thread principal.
 
 8. **Correção do designer** (`.claude/policies/aprendizado.md`): defina o escopo (nunca presuma; pergunte se ambíguo), grave, aplique o ajuste e confira por números; se for visual, checkpoint `correcao` antes de pedir aprovação. Quando ele aprovar, `memoria.mjs acerto` com os valores realmente aplicados.
 

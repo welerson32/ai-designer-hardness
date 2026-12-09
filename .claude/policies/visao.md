@@ -10,6 +10,15 @@ Objetivo: validar a peça olhando o Photoshop (elementos e texto) sem inflar o h
 - **Correção** — depois de aplicar uma correção **visual** do designer (algo que número não prova: cor, respiro, peso, composição), antes de pedir aprovação. Uma captura, critério = a correção nas palavras dele. Serve para o harness saber como ficou o acerto e gravá-lo quando ele aprovar (`.claude/policies/aprendizado.md`). Correção que número prova (posição, tamanho, texto) → só `expect`, sem captura.
 - Fora disso, só a pedido do usuário. Nunca captura "para ver como ficou" a cada lote.
 
+## Antes de capturar: lint por números (grátis)
+
+`node scripts/lint.mjs <slug> <peca> [--folha …]` confere, sem Photoshop e sem imagem, fontes da identidade, contraste texto × fundo, texto dentro da área de conteúdo, sobreposição e divergência do padrão do cliente. Roda **antes** de todo checkpoint de **fim** (e do meio, em post de uma folha):
+
+- `corrigir` (há erro) → corrija por lote e rode de novo; **não gaste captura** com peça que já se sabe errada.
+- `conferir` (só avisos, p.ex. divergiu do padrão) → siga para o checkpoint e leve os avisos no checklist do agente; divergência aprovada pela designer → pergunte se vira padrão (`padrao.mjs promover`) ou é só desta peça.
+- `ok` → checkpoint normal. A visão fica para o que número não prova (composição, respiro, leitura).
+- O lint depende de `peca`/`folha` nos lotes e de bounds no `estado.json`; o que faltar vem como `info` (não verificado), nunca como aprovação.
+
 ## Como
 
 1. Monte o **checklist** do checkpoint: textos literais (do Briefing do handoff, por página), elementos esperados e posição, critérios visuais.
