@@ -25,7 +25,7 @@ Objetivo: validar a peça olhando o Photoshop (elementos e texto) sem inflar o h
 2. Chame `ps-art-director` (Agent) com: modo (`meio`|`fim`), peça, `doc.id`, `W`/`H`, checklist, limites. Prompt técnico e completo.
 3. Leia só o relatório de texto (`STATUS`/`VEREDITO`). **Não repasse cru** ao usuário: resuma em até 3 linhas na linguagem do output style.
 4. `ajustar` → planeje o lote de correção (`ps-plan`) e repita **uma** vez o checkpoint. Segunda reprovação → mostre o problema ao usuário e peça conferência no Photoshop.
-5. `aprovado` no fim → `pecas.mjs status … aprovada` e siga para exportar.
+5. `aprovado` no fim → fechamento: `node scripts/fechar.mjs <slug> <peca> --visao aprovado --padrao …` (lint + decisão sobre o padrão do cliente; é o único caminho para `aprovada`, ver skill `ps-executar`) e siga para exportar.
 6. "Não verificável" no relatório = não aprovado: resolva (zoom/região) ou peça conferência ao usuário.
 
 ## Sem histórico pesado (regra fixa)

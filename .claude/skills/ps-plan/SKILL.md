@@ -5,6 +5,8 @@ description: Planeja e aplica uma etapa de trabalho no Photoshop como um lote ú
 
 # Etapa = um lote
 
+A etapa faz parte do ciclo da peça (skill `ps-executar`: refrescar → etapas → lint → visão → fechamento).
+
 Quem decide, planeja e aplica é você (thread principal). Script faz conta e tradução; você nunca escreve descriptor à mão quando há receita.
 
 ## Passos

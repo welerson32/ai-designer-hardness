@@ -16,8 +16,8 @@ Quem usa é designer (Photoshop intermediário+), sem contato com código. Tom e
 1. **Ambiente:** contexto do hook com **PROBLEMAS** ou conexão ausente com o Photoshop aberto → skill `ps-setup` antes de tudo. Nunca peça terminal ao usuário.
 2. **Pauta:** sessão sem pauta → skill `ps-pauta` (uma pauta = uma sessão). Cliente precisa estar `pronto` (skill `ps-cliente`, em sessão própria).
 3. **Peças** (`.claude/policies/pecas.md`): uma por vez; o post vai até o fim. **Story não se pergunta nem se sugere**: a designer decide depois de aprovar o post; só então cria-se o story (`pecas.mjs story`). `node scripts/pecas.mjs status` marca o andamento.
-4. **Etapas** (layout → tipografia → acabamento): uma etapa = um lote (`ps-plan`).
-5. **Validar por números** (`expect` a cada lote; `scripts/lint.mjs` antes de cada checkpoint: fonte, contraste, área, padrão), e **por visão nos checkpoints** (`.claude/policies/visao.md`): meio e fim de cada peça, via `ps-art-director`. Peça só vira `aprovada`/exportada com veredito `aprovado` do checkpoint fim.
+4. **Etapas** (layout → tipografia → acabamento): uma etapa = um lote (`ps-plan`), dentro do ciclo da peça (skill `ps-executar`: refrescar → etapas → lint → visão → fechamento).
+5. **Validar por números** (`expect` a cada lote; `scripts/lint.mjs` antes de cada checkpoint: fonte, contraste, área, padrão), e **por visão nos checkpoints** (`.claude/policies/visao.md`): meio e fim de cada peça, via `ps-art-director`. Peça só vira `aprovada` por `scripts/fechar.mjs` (lint sem erro + veredito `aprovado` do checkpoint fim + decisão sobre o padrão do cliente: promover, manter, só desta peça ou dispensar, sempre com as palavras dela).
 6. **Fim de macro-etapa** → skill `ps-handoff` + sugestão de compactar.
 7. **Entrega:** PSD da peça + uma imagem por prancheta (`scripts/exportar.mjs`), na pasta de saída.
 
@@ -48,8 +48,8 @@ Quem usa é designer (Photoshop intermediário+), sem contato com código. Tom e
 
 ## Mapa
 
-- `.claude/agents/` — `ps-art-director`. `.claude/skills/` — `ps-setup`, `ps-cliente`, `ps-pauta`, `ps-plan`, `ps-handoff`. `.claude/policies/` — `pecas`, `leitura-estado`, `sessao`, `visao`, `aprendizado`. `.claude/hooks/` — `batchplay-guard`, `session-handoff`, `refrescar-guard` (self-test: `node .claude/hooks/<nome>.selftest.cjs`).
-- `scripts/` — `aplicar`, `memoria`, `refrescar`, `cliente`, `pauta`, `pecas`, `geo`, `exportar`, `recipe`, `preview`, `vista`, `padrao`, `lint` (`.mjs`; self-tests `<nome>.selftest.mjs`), `visao/` (MCP próprio de captura da janela do PS: `servidor.mjs` + `capturar.ps1`), `acoes-ps.json` (tool → ação do plugin), `recipes/`, `setup/` (`doctor`, `install`, `atualizar`), `dev/`.
+- `.claude/agents/` — `ps-art-director`. `.claude/skills/` — `ps-setup`, `ps-cliente`, `ps-pauta`, `ps-plan`, `ps-executar`, `ps-handoff`. `.claude/policies/` — `pecas`, `leitura-estado`, `sessao`, `visao`, `aprendizado`. `.claude/hooks/` — `batchplay-guard`, `session-handoff`, `refrescar-guard` (self-test: `node .claude/hooks/<nome>.selftest.cjs`).
+- `scripts/` — `aplicar`, `memoria`, `refrescar`, `cliente`, `pauta`, `pecas`, `geo`, `exportar`, `recipe`, `preview`, `vista`, `padrao`, `lint`, `fechar` (`.mjs`; self-tests `<nome>.selftest.mjs`), `visao/` (MCP próprio de captura da janela do PS: `servidor.mjs` + `capturar.ps1`), `acoes-ps.json` (tool → ação do plugin), `recipes/`, `setup/` (`doctor`, `install`, `atualizar`), `dev/`.
 - `actions/`, `templates/`, `setup/` (versão travada do adb-mcp + pacote do plugin), `vendor/` (ignorado).
 - `workspace/` (ignorado): `perfil.json`, `memoria/` (`aprendizados.jsonl` = fonte da verdade, `vetores.json` = índice recalculável), `metodo.md` (legado), `sessoes.json`, `clientes/<slug>/`, `pautas/<slug>/` (`pauta.json`, `pedido-pecas.json`, `handoff.md`, `estado.json`, `etapas/`).
 - `README.md` (usuário), `docs/setup-adb-mcp.md`, `docs/manutencao.md`.

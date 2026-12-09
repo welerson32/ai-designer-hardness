@@ -2,7 +2,7 @@ import assert from 'node:assert';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { planejar, plano, listar, obter, status, cta, story } from './pecas.mjs';
+import { planejar, plano, listar, obter, status, cta, story, registrarFechamento } from './pecas.mjs';
 
 const tabela = {
   'instagram-feed-retrato': { W: 1080, H: 1350, margem: 60 },
@@ -60,9 +60,18 @@ try {
   assert.throws(() => status({ slug: 'p1', peca: 'story-01', valor: 'aprovada', root }), /falta o CTA/);
   assert.strictEqual(obter({ slug: 'p1', peca: 'story-01', root }).peca.status, 'pendente');
   cta({ slug: 'p1', peca: 'story-01', texto: 'Arraste', root });
+  assert.throws(() => status({ slug: 'p1', peca: 'story-01', valor: 'aprovada', root }), /passa pelo fechamento/);
+  registrarFechamento({ slug: 'p1', peca: 'story-01', fechamento: { em: 'x' }, root });
+  status({ slug: 'p1', peca: 'story-01', valor: 'aprovada', root });
+  status({ slug: 'p1', peca: 'story-01', valor: 'exportada', root });
   status({ slug: 'p1', peca: 'story-01', valor: 'aprovada', root });
   status({ slug: 'p1', peca: 'post-01', valor: 'montando', root });
   assert.deepStrictEqual(listar({ slug: 'p1', root }).pecas, ['post-01 carrossel 2p 1080x1350 [montando]', 'story-01 story/capa 1p 1080x1920 [aprovada]']);
+  status({ slug: 'p1', peca: 'story-01', valor: 'montando', root });
+  assert.equal(obter({ slug: 'p1', peca: 'story-01', root }).peca.fechamento, undefined, 'retrabalho apaga o fechamento');
+  assert.throws(() => status({ slug: 'p1', peca: 'story-01', valor: 'aprovada', root }), /passa pelo fechamento/);
+  registrarFechamento({ slug: 'p1', peca: 'story-01', fechamento: { em: 'y' }, root });
+  status({ slug: 'p1', peca: 'story-01', valor: 'aprovada', root });
   assert.throws(() => status({ slug: 'p1', peca: 'post-01', valor: 'feito', root }), /status deve ser/);
   assert.throws(() => cta({ slug: 'p1', peca: 'post-01', texto: 'x', root }), /não é story só-capa/);
   assert.strictEqual(JSON.parse(readFileSync(join(dir, 'pauta.json'), 'utf8')).saida, 'C:/x');

@@ -19,6 +19,7 @@ Uma pauta = uma demanda de design = um handoff = **uma sessão**. O ID da sessã
    - **Story: não pergunte, não sugira, não mencione.** A designer decide sozinha, depois que o post estiver pronto e aprovado (palavras dela: "quando terminar o post e aprovar eu falo com ele se é para fazer ou não e como vai ser"). Ver `.claude/policies/pecas.md`;
    - **os textos**, página por página, e as características esperadas.
    Faltou algo essencial → pergunte antes de abrir o Photoshop.
+   A produção de cada peça segue a skill `ps-executar`.
    **Fontes:** com o Photoshop aberto, `node scripts/aplicar.mjs --fontes nomes=<PostScript das fontes do identidade.json do cliente>`. Faltou alguma → avise o designer antes de montar ("A fonte Altone não está instalada neste computador; sem ela o Photoshop troca por outra sem avisar.") e espere ele instalar ou decidir.
 6. Grave `<pauta>/pedido-pecas.json` (`{"posts":[{"tipo":"unico|carrossel","paginas":N,"formato":"instagram-feed-retrato"}]}` — sem `stories`) e rode `node scripts/pecas.mjs plano <slug> --pedido workspace/pautas/<slug>/pedido-pecas.json`.
 7. Confirme com o designer em linguagem de design, curto: "São 6 posts: 2 carrosséis de 5 folhas e 4 únicos. Confere?" (sem falar de story)
