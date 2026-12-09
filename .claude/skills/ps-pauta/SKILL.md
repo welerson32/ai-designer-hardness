@@ -12,6 +12,7 @@ Uma pauta = uma demanda de design = um handoff = **uma sessão**. O ID da sessã
 1. Pergunte, em linguagem de designer, o nome da pauta e o cliente (se houver).
 2. `node scripts/pauta.mjs nova --nome "<nome>" [--cliente "<cliente>"] --sessao <ID desta sessão>`
 3. `node .claude/hooks/session-handoff.cjs --sessao <ID desta sessão>` → carrega método do designer e dossiê do cliente (com Aprendizados) nesta conversa. Obrigatório: o carregamento automático só acontece no início da conversa, antes de a pauta existir.
+   Em seguida **refresque a memória**: `node scripts/refrescar.mjs --sessao <ID desta sessão> --consulta "abertura da pauta <nome>"` — traz o padrão dos posts já feitos do cliente para você conhecer o jeito dele antes de montar qualquer coisa.
 4. Veja `clienteStatus` na saída do passo 2: `inexistente` ou `em-cadastro` → explique que o cliente precisa ser cadastrado primeiro (skill `ps-cliente`, em conversa própria) e pergunte se quer fazer isso antes; `pronto` → siga.
 5. Peça a pauta recebida e colete (regras em `.claude/policies/pecas.md`):
    - **quantos posts e de que tipo** — post único ou carrossel (quantas folhas) — e o formato;
@@ -29,6 +30,7 @@ Uma pauta = uma demanda de design = um handoff = **uma sessão**. O ID da sessã
 1. `node scripts/pauta.mjs listar` → mostre as pautas abertas pelo nome (não pelo slug).
 2. `node scripts/pauta.mjs vincular <slug> --sessao <ID desta sessão>`
 3. `node .claude/hooks/session-handoff.cjs --sessao <ID desta sessão>` → carrega handoff, método do designer, dossiê do cliente (com Aprendizados) e estado. Obrigatório: sem isso, as correções que o designer já fez não chegam a esta conversa.
+   Depois, **refresque**: `node scripts/refrescar.mjs --sessao <ID desta sessão> --consulta "retomada: <peça aberta + próxima etapa>"` (retomada num novo dia é onde o aprendizado se perdia).
 4. Mesma checagem de **fontes** do cliente (passo 5 de "Abrir nova").
 5. Siga da **Próxima etapa** do handoff.
 

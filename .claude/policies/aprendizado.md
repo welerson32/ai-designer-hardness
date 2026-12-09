@@ -2,6 +2,16 @@
 
 Objetivo: o harness aprende o que **funcionou** (e foi aprovado), não só o que deu errado. Antes da visão, ele corrigia sem saber como ficou e podia "insistir no erro". Agora cada correção fecha um ciclo: corrigir → conferir → aprovar → gravar o acerto.
 
+## 0. Refrescar antes de atuar (regra fixa)
+
+O harness "aprendia num dia e desaprendia no outro" porque consultar a memória era opcional e só existia o que foi gravado por correção. Agora:
+
+- **Antes de planejar qualquer etapa** (e ao abrir/retomar pauta): `node scripts/refrescar.mjs --sessao <ID> --consulta "<peça + etapa + elementos>"`. Uma chamada traz: núcleo, aprendizados/acertos parecidos e a **ficha dos posts já feitos do cliente** (fontes, tamanhos, cores, fundo, decisões do handoff, extraídos dos lotes realmente aplicados).
+- Trava: o hook `refrescar-guard` nega `aplicar.mjs <lote>.json` sem refresco da sessão nos últimos 45 min (exceto exportação). Compactar a conversa invalida o refresco.
+- Como usar: entenda o padrão (hierarquia, fontes, cores, fundo, margens, logo/CTA, exportação) e siga-o. Palavras do designer (memória) > ficha; a ficha mostra como ficou o que ele aprovou. Divergir só com motivo, avisando em uma linha.
+- Sem post anterior nem memória para o ponto → pergunte; não invente.
+- A ficha vem dos arquivos de `workspace/pautas/*/etapas` e do handoff das pautas com peça `aprovada`/`exportada`: por isso, ao aprovar uma peça, mantenha o handoff com as Decisões de design reais.
+
 ## 1. Escopo — nunca presuma
 
 O que serve a um cliente nem sempre serve a outro.
