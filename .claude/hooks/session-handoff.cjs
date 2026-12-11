@@ -10,7 +10,7 @@ function nucleoMemoria(root, cliente) {
   return [
     `## Memória do designer — núcleo (regras "sempre"${cliente ? `, execução + cliente ${cliente}` : ', execução'})`,
     txt && txt !== '(vazio)' ? txt : '(nenhuma regra "sempre" ainda)',
-    'Demais aprendizados: chegam por mensagem (hook). **Antes de atuar, REFRESQUE:** `node scripts/refrescar.mjs --sessao <ID desta sessão> --consulta "<peça + etapa + elementos>"` — relê núcleo, aprendizados e o padrão dos posts já feitos do cliente. Sem isso o hook bloqueia a aplicação de lotes. Seja fiel ao texto e às palavras do designer.',
+    'Demais aprendizados: chegam por mensagem (hook) e por etapa (`node scripts/memoria.mjs buscar "<etapa>" --cliente <slug>`, obrigatório antes de planejar cada etapa). Seja fiel ao texto e às palavras do designer.',
   ].join('\n');
 }
 
@@ -164,7 +164,7 @@ if (require.main === module && sessaoArg > 0) {
     } catch {}
     const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
     if (input.source === 'compact' && input.session_id) {
-      for (const d of ['injetados', 'refrescos']) fs.rmSync(path.join(root, 'workspace', 'memoria', d, `${String(input.session_id).replace(/[^\w-]/g, '_')}.json`), { force: true });
+      fs.rmSync(path.join(root, 'workspace', 'memoria', 'injetados', `${String(input.session_id).replace(/[^\w-]/g, '_')}.json`), { force: true });
     }
     process.stdout.write(build(root, input));
   });

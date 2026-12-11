@@ -28,7 +28,7 @@ Nunca presuma o cenário nem o CTA: ela diz como vai ser; faltou algo (ex.: o te
 3. Mostre ao designer a lista em linguagem de design ("3 posts: 1 carrossel de 5 folhas e 2 posts únicos") e confirme.
 4. Textos: **copiados literalmente** no Briefing do handoff, por peça e página. Nunca reescreva, resuma ou corrija sem pedido.
 
-Andamento por peça: `node scripts/pecas.mjs status <slug> <peca> pendente|montando|exportada`. **`aprovada` só pelo fechamento:** `node scripts/fechar.mjs <slug> <peca> --visao … --padrao …` (skill `ps-executar`); `status … aprovada` direto é recusado. CTA que chegar depois: `node scripts/pecas.mjs cta <slug> <story-NN> --texto "..."`.
+Andamento por peça: `node scripts/pecas.mjs status <slug> <peca> pendente|montando|aprovada|exportada`. CTA que chegar depois: `node scripts/pecas.mjs cta <slug> <story-NN> --texto "..."`.
 
 ## Montagem de um post
 

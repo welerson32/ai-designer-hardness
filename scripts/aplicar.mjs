@@ -123,7 +123,6 @@ export async function executarLote(lote, enviar, { conferirExpect = true } = {})
     }
     ultimo = pacote;
   }
-  if (!lote.peca && !/exportar/i.test(lote.name)) avisos.push('lote sem "peca" (e "folha", se for de uma folha só): o padrão do cliente não consegue aprender com ele');
   const out = { status: 'OK', lote: lote.name, chamadas: `${passos.length}/${passos.length}`, doc: docCompacto(ultimo?.document), ...(avisos.length ? { avisos } : {}) };
   if (conferirExpect && Array.isArray(lote.expect) && lote.expect.length) {
     out.expect = [];

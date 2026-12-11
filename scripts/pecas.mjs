@@ -129,24 +129,9 @@ export function status({ slug, peca, valor, root = ROOT }) {
   const p = (m.pecas ?? []).find((x) => x.id === peca);
   if (!p) throw new Error(`peça não encontrada: ${peca}`);
   if (valor === 'aprovada' && p.cenario === 'capa' && !p.cta) throw new Error(`${peca}: falta o CTA do designer`);
-  const pronta = p.status === 'aprovada' || p.status === 'exportada';
-  if ((valor === 'aprovada' || valor === 'exportada') && !pronta && !p.fechamento) {
-    throw new Error(`${peca}: aprovação passa pelo fechamento (lint + visão + padrão do cliente): node scripts/fechar.mjs ${slug} ${peca} --visao aprovado --padrao promovido|mantido|so-desta-peca|dispensado`);
-  }
-  if (valor === 'pendente' || valor === 'montando') delete p.fechamento; // retrabalho: precisa fechar de novo
   p.status = valor;
   writeJson(file, m);
   return { slug, peca, status: valor };
-}
-
-// Chamado só por fechar.mjs, depois de lint, visão e decisão sobre o padrão do cliente.
-export function registrarFechamento({ slug, peca, fechamento, root = ROOT }) {
-  const { file, m } = pauta(slug, root);
-  const p = (m.pecas ?? []).find((x) => x.id === peca);
-  if (!p) throw new Error(`peça não encontrada: ${peca}`);
-  p.fechamento = fechamento;
-  writeJson(file, m);
-  return p;
 }
 
 export function cta({ slug, peca, texto, root = ROOT }) {
@@ -172,7 +157,7 @@ const USAGE = `uso: node scripts/pecas.mjs <comando>
   plano <slug> --pedido <arquivo.json>    gera as peças (posts + stories) e grava no pauta.json
   listar <slug>                           resumo das peças
   ver <slug> <peca>                       detalhe de uma peça (pranchetas, frames)
-  status <slug> <peca> <${STATUS.join('|')}>   (aprovada/exportada exigem o fechamento: scripts/fechar.mjs)
+  status <slug> <peca> <${STATUS.join('|')}>
   cta <slug> <story-NN> --texto "<CTA>"   CTA do story só-capa
   story <slug> <post-NN> --cenario feed|capa [--cta "<CTA>"]   cria o story de um post, SÓ quando a designer decidir (depois do post aprovado)
 pedido: {"posts":[{"tipo":"unico|carrossel","paginas":N,"formato":"instagram-feed-retrato"}]}  (sem "stories": story não se pergunta na abertura)`;

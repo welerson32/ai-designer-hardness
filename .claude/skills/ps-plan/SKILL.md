@@ -5,22 +5,18 @@ description: Planeja e aplica uma etapa de trabalho no Photoshop como um lote ú
 
 # Etapa = um lote
 
-A etapa faz parte do ciclo da peça (skill `ps-executar`: refrescar → etapas → lint → visão → fechamento).
-
 Quem decide, planeja e aplica é você (thread principal). Script faz conta e tradução; você nunca escreve descriptor à mão quando há receita.
 
 ## Passos
 
-0. **Refrescar (obrigatório, trava no hook):** `node scripts/refrescar.mjs --sessao <ID desta sessão> --consulta "<peça + etapa + elementos envolvidos>"`. Devolve núcleo, aprendizados/acertos e o **padrão dos posts já feitos do cliente** (fontes, tamanhos, cores, fundo, decisões). Antes de planejar, entenda o padrão e siga-o; divergir só com motivo, avisando. O plano não pode contrariar aprendizado registrado. Sem refresco nos últimos 45 min o hook bloqueia `aplicar.mjs <lote>.json`. Mudou de etapa ou de peça → refresque de novo com a consulta nova.
+0. **Memória:** `node scripts/memoria.mjs buscar "<peça + etapa + elementos envolvidos>" --cliente <slug>` e siga à risca o que vier (junto com o núcleo da sessão). O plano não pode contrariar aprendizado registrado.
 1. IDs/bounds no `<pauta>/estado.json`. Faltou camada → `node scripts/aplicar.mjs --camadas nome=… tipo=… prancheta=…` (uma busca com tudo da etapa). Canvas ou seleção ativa → `node scripts/aplicar.mjs --tool get_document_info '{}'` / `--receita active-layers`.
 2. Conta → `node scripts/geo.mjs` (`center`, `align`, `move-to`, `grid`, `distribute`, `pranchetas`). Nunca conta de cabeça.
-3. Escreva `<pauta>/etapas/<NN-nome>.json` com **todas** as alterações da etapa. **`peca` é obrigatório** (id da peça, ex.: `post-01`) e `folha` quando o lote mexe em uma folha só: é por eles que o padrão do cliente aprende com a peça aprovada (sem `peca`, o `aplicar` avisa e o lote não entra no padrão):
+3. Escreva `<pauta>/etapas/<NN-nome>.json` com **todas** as alterações da etapa:
 
 ```json
 {
   "name": "02-alinhar-titulos",
-  "peca": "post-01",
-  "folha": "folha-02",
   "doc": 101,
   "steps": [
     { "recipe": "move-layer", "params": { "layerId": 12, "dx": 0, "dy": 485 } },
@@ -36,7 +32,7 @@ Quem decide, planeja e aplica é você (thread principal). Script faz conta e tr
 5. Sucesso → grave `expect` (ou o `real` devolvido) no cache; camadas de escrita imprevisível → `bounds: null`.
 6. Tool sem mapeamento em `scripts/acoes-ps.json` ou de imagem/crédito (`generate_image`, `generative_fill`, `harmonize_layer`, `get_document_image`) → fora do lote, pela tool do MCP, com aprovação.
 
-7. **Checkpoints de visão** (`.claude/policies/visao.md`): fechou layout + tipografia de um **post de uma folha** → checkpoint **meio**; **carrossel não tem meio**; peça pronta → checkpoint **fim** (carrossel: uma captura por folha, ≤5 folhas por chamada) antes de `aprovada`/exportar. Antes de cada checkpoint rode `node scripts/lint.mjs <slug> <peca>` (`corrigir` → corrija antes de gastar captura). Ambos via `ps-art-director`, nunca captura na thread principal.
+7. **Checkpoints de visão** (`.claude/policies/visao.md`): fechou layout + tipografia da peça → checkpoint **meio**; peça pronta → checkpoint **fim** antes de `aprovada`/exportar. Ambos via `ps-art-director`, nunca captura na thread principal.
 
 8. **Correção do designer** (`.claude/policies/aprendizado.md`): defina o escopo (nunca presuma; pergunte se ambíguo), grave, aplique o ajuste e confira por números; se for visual, checkpoint `correcao` antes de pedir aprovação. Quando ele aprovar, `memoria.mjs acerto` com os valores realmente aplicados.
 
